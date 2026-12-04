@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Happy Garden</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            background: linear-gradient(#4fc3f7, #e1f5fe);
+            transition: background 2s;
+        }
+
+        body.night {
+            background: linear-gradient(#0d1b3e, #283593);
+        }
+
+        body.rain:not(.night) {
+            background: linear-gradient(#78909c, #b0bec5);
+        }
+
+        /* ===== UI ===== */
+        #ui {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 10;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        #ui button {
+            padding: 10px 18px;
+            font-size: 18px;
+            border: none;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+        }
+
+        #ui button:hover {
+            transform: scale(1.06);
+        }
+
+        #count {
+            position: fixed;
+            bottom: 12px;
+            right: 16px;
+            z-index: 10;
+            font: bold 16px sans-serif;
+            color: white;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+            pointer-events: none;
+        }
+
+        /* ===== SUN / MOON ===== */
+        .sun {
+            position: fixed;
+            top: 40px;
+            right: 80px;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: #ffeb3b;
+            box-shadow: 0 0 40px #ffd600;
+            animation: pulse 2s ease-in-out infinite alternate;
+        }
+
+        .sun::before {
+            content: "";
+            position: absolute;
+            inset: -22px;
+            border: 8px dotted #ffca28;
+            border-radius: 50%;
+            animation: spin 12s linear infinite;
+        }
+
+        .moon {
+            position: fixed;
+            top: 40px;
+            right: 80px;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #f5f5dc;
+            box-shadow: 0 0 30px #fffde7, inset -15px -5px 0 #d6d6b8;
+            transform: translateY(-250px);
+            opacity: 0;
+        }
+
+        .sun,
+        .moon {
+            transition: transform 2s ease, opacity 2s;
+        }
+
+        body.night .sun {
+            animation: none;
+            transform: translateY(300px);
+            opacity: 0;
+        }
+
+        body.night .moon {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* ===== CLOUD ===== */
+        .cloud {
+            position: fixed;
+            left: -200px;
+            width: 120px;
+            height: 40px;
+            background: white;
+            border-radius: 40px;
+            animation: drift 35s linear infinite;
+            transition: opacity 2s, filter 2s;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: "";
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .cloud::before {
+            width: 50px;
+            height: 50px;
+            top: -25px;
+            left: 20px;
+        }
+
+        .cloud::after {
+            width: 60px;
+            height: 60px;
+            top: -32px;
+            left: 55px;
+        }
+
+        .cloud.one {
+            top: 70px;
+        }
+
+        .cloud.two {
+            top: 150px;
+            animation-duration: 50s;
+            animation-delay: -20s;
+            scale: .7;
+        }
+
+        body.night .cloud {
+            opacity: .2;
+        }
+
+        body.rain .cloud {
+            filter: brightness(.6);
+        }
+
+        /* ===== FLYING ===== */
+        .fly {
+            position: fixed;
+            z-index: 3;
+            font-size: 36px;
+            pointer-events: none;
+        }
+
+        .b1 {
+            top: 45%;
+            left: 5%;
+            animation: fly 10s ease-in-out infinite alternate;
+        }
+
+        .b2 {
+            top: 30%;
+            left: 50%;
+            animation: fly 14s ease-in-out -4s infinite alternate;
+        }
+
+        .bee1 {
+            top: 55%;
+            left: 20%;
+            font-size: 28px;
+            animation: buzz 7s ease-in-out infinite alternate;
+        }
+
+        .bee2 {
+            top: 25%;
+            left: 70%;
+            font-size: 28px;
+            animation: buzz 9s ease-in-out -3s infinite alternate;
+        }
+
+        #pet {
+            position: fixed;
+            left: 0;
+            top: 0;
+            font-size: 34px;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        /* ===== GROUND, HILLS, GRASS ===== */
+        .hill {
+            position: fixed;
+            bottom: 60px;
+            border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+            z-index: 0;
+            pointer-events: none;
+            transition: filter 2s;
+        }
+
+        .h1 {
+            left: -10vw;
+            width: 70vw;
+            height: 190px;
+            background: #81c784;
+        }
+
+        .h2 {
+            right: -15vw;
+            width: 75vw;
+            height: 140px;
+            background: #a5d6a7;
+        }
+
+        body.night .hill {
+            filter: brightness(.45);
+        }
+
+        .ground {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            height: 80px;
+            z-index: 2;
+            pointer-events: none;
+            background: linear-gradient(#66bb6a, #388e3c);
+        }
+
+        body.night .ground {
+            background: linear-gradient(#2e7d32, #1b5e20);
+        }
+
+        .blade {
+            position: fixed;
+            bottom: 76px;
+            width: 7px;
+            height: var(--g);
+            z-index: 2;
+            pointer-events: none;
+            background: #43a047;
+            border-radius: 50% 50% 0 0;
+            transform-origin: bottom center;
+            animation: sway 2s ease-in-out infinite alternate;
+        }
+
+        /* ===== FLOWER (asas) ===== */
+        .flower {
+            position: absolute;
+            bottom: 50px;
+            width: 100px;
+            height: var(--h);
+            transform-origin: bottom center;
+            animation: grow 1.8s ease-out backwards;
+        }
+
+        .flower.bye {
+            animation: poof .35s ease-in forwards;
+            pointer-events: none;
+        }
+
+        .plant {
+            position: absolute;
+            inset: 0;
+            transform-origin: bottom center;
+            animation: sway 3s ease-in-out infinite alternate;
+        }
+
+        .stem {
+            position: absolute;
+            bottom: 0;
+            left: 46px;
+            width: 8px;
+            height: 100%;
+            background: #2e7d32;
+            border-radius: 4px;
+        }
+
+        .leaf {
+            position: absolute;
+            width: 30px;
+            height: 15px;
+            background: #43a047;
+        }
+
+        .leaf.r {
+            left: 54px;
+            border-radius: 0 100% 0 100%;
+            transform-origin: left center;
+            transform: rotate(-25deg);
+        }
+
+        .leaf.l {
+            left: 16px;
+            border-radius: 100% 0 100% 0;
+            transform-origin: right center;
+            transform: rotate(25deg);
+        }
+
+        .bloom {
+            position: absolute;
+            top: 45px;
+            left: 50px;
+            width: 0;
+            height: 0;
+            transition: scale 1.5s ease, opacity 1.5s ease;
+        }
+
+        .bloom * {
+            position: absolute;
+            box-sizing: border-box;
+        }
+
+        body.night .bloom {
+            scale: .6;
+            opacity: .85;
+        }
+
+        .spin {
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .spin.go {
+            animation: spin 12s linear infinite;
+        }
+
+        .flower:hover .spin.go {
+            animation-duration: 2s;
+        }
+
+        /* daisy */
+        .daisy .petal {
+            left: -7px;
+            top: -40px;
+            width: 14px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--c);
+            transform-origin: 7px 40px;
+            transform: rotate(var(--r));
+        }
+
+        .daisy .center {
+            left: -12px;
+            top: -12px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffd600;
+            border: 3px solid #ffb300;
+            z-index: 1;
+        }
+
+        /* sunflower */
+        .sunflower .petal {
+            left: -8px;
+            top: -52px;
+            width: 16px;
+            height: 34px;
+            border-radius: 50%;
+            background: #ffca28;
+            border: 2px solid #ffa000;
+            transform-origin: 8px 52px;
+            transform: rotate(var(--r));
+        }
+
+        .sunflower .center {
+            left: -24px;
+            top: -24px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #6d4c41 30%, #4e342e 100%);
+            border: 3px solid #3e2723;
+            z-index: 1;
+        }
+
+        /* rose */
+        .rose .r0 {
+            left: -28px;
+            top: -28px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--c) 65%, black);
+        }
+
+        .rose .rp {
+            left: -16px;
+            top: -36px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--c) 85%, black);
+            border: 2px solid color-mix(in srgb, var(--c) 50%, black);
+            transform-origin: 16px 36px;
+            transform: rotate(var(--r));
+        }
+
+        .rose .r1 {
+            left: -19px;
+            top: -19px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--c);
+            border: 3px solid color-mix(in srgb, var(--c) 55%, black);
+            border-right-color: transparent;
+            transform: rotate(30deg);
+        }
+
+        .rose .r2 {
+            left: -12px;
+            top: -12px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--c) 90%, white);
+            border: 3px solid color-mix(in srgb, var(--c) 55%, black);
+            border-left-color: transparent;
+            transform: rotate(120deg);
+        }
+
+        .rose .r3 {
+            left: -5px;
+            top: -5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--c) 60%, black);
+        }
+
+        /* tulip */
+        .tulip .tp {
+            width: 32px;
+            height: 60px;
+            top: -40px;
+            border-radius: 50% 50% 45% 45% / 85% 85% 25% 25%;
+            transform-origin: 50% 100%;
+        }
+
+        .tulip .tl {
+            left: -30px;
+            background: color-mix(in srgb, var(--c) 80%, black);
+            transform: rotate(-15deg);
+        }
+
+        .tulip .tr {
+            left: -2px;
+            background: color-mix(in srgb, var(--c) 80%, black);
+            transform: rotate(15deg);
+        }
+
+        .tulip .tc {
+            left: -16px;
+            top: -44px;
+            height: 64px;
+            background: var(--c);
+            z-index: 1;
+        }
+
+        /* lavender */
+        .lavender .bud {
+            width: 13px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--c);
+            border: 1px solid color-mix(in srgb, var(--c) 70%, black);
+        }
+
+        /* hibiscus */
+        .hibiscus .hp {
+            left: -20px;
+            top: -54px;
+            width: 40px;
+            height: 54px;
+            border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+            background: radial-gradient(circle at 50% 100%, #7f0000 0%, var(--c) 55%);
+            border: 1px solid color-mix(in srgb, var(--c) 70%, black);
+            transform-origin: 50% 100%;
+            transform: rotate(var(--r));
+        }
+
+        .hibiscus .stamen {
+            left: -2px;
+            top: -48px;
+            width: 4px;
+            height: 48px;
+            background: #fff59d;
+            border-radius: 2px;
+            transform-origin: 50% 100%;
+            transform: rotate(25deg);
+            z-index: 2;
+        }
+
+        .hibiscus .stamen::after {
+            content: "";
+            position: absolute;
+            top: -5px;
+            left: -3px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ffc107;
+        }
+
+        /* lotus */
+        .lotus .lp {
+            left: -14px;
+            top: -60px;
+            width: 28px;
+            height: 60px;
+            transform-origin: 50% 100%;
+            transform: rotate(var(--r));
+            clip-path: polygon(50% 0%, 90% 35%, 100% 70%, 80% 100%, 20% 100%, 0% 70%, 10% 35%);
+        }
+
+        .lotus .lp.back {
+            top: -66px;
+            height: 66px;
+            background: color-mix(in srgb, var(--c) 60%, white);
+        }
+
+        .lotus .lp.front {
+            top: -50px;
+            height: 50px;
+            background: var(--c);
+        }
+
+        .lotus .lc {
+            left: -8px;
+            top: -10px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffd600;
+            z-index: 3;
+        }
+
+        /* lebah hinggap bila hover */
+        .flower::after {
+            content: "🐝";
+            position: absolute;
+            top: 10px;
+            left: 55px;
+            font-size: 30px;
+            opacity: 0;
+            transform: translate(80px, -60px);
+            transition: all .5s ease;
+            z-index: 5;
+        }
+
+        .flower:hover::after {
+            opacity: 1;
+            transform: translate(0, 0);
+        }
+
+        /* ===== NIGHT STUFF ===== */
+        .star {
+            position: fixed;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 2s;
+            animation: twinkle 2s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        body.night .star {
+            opacity: 1;
+        }
+
+        .firefly {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: #ffee58;
+            border-radius: 50%;
+            box-shadow: 0 0 12px 4px #ffee58;
+            opacity: 0;
+            transition: opacity 2s;
+            animation: float 6s ease-in-out infinite alternate;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        body.night .firefly {
+            opacity: 1;
+        }
+
+        .shoot {
+            display: none;
+            position: fixed;
+            top: 12vh;
+            left: 70vw;
+            width: 100px;
+            height: 2px;
+            opacity: 0;
+            pointer-events: none;
+            background: linear-gradient(90deg, white, transparent);
+            animation: shoot 8s ease-in infinite;
+        }
+
+        body.night .shoot {
+            display: block;
+        }
+
+        /* ===== HUJAN ===== */
+        .drop {
+            position: fixed;
+            top: 0;
+            width: 2px;
+            height: 18px;
+            background: #81d4fa;
+            border-radius: 2px;
+            opacity: 0;
+            transition: opacity 1s;
+            animation: fall .8s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        body.rain .drop {
+            opacity: .8;
+        }
+
+        /* ===== TULISAN TENGAH ===== */
+        #love {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            translate: -50% -50%;
+            text-align: center;
+            z-index: 4;
+            pointer-events: none;
+            font-family: "Comic Sans MS", "Chalkboard SE", cursive, sans-serif;
+            font-size: clamp(32px, 7vw, 80px);
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 10px #ff4081, 0 0 25px #ff4081, 3px 3px 0 #e91e63;
+            animation: beat 1.2s ease-in-out infinite;
+        }
+
+        #love span {
+            display: block;
+            font-size: 0.6em;
+        }
+
+        /* ===== HATI TERBANG ===== */
+        .heart {
+            position: fixed;
+            bottom: 70px;
+            z-index: 4;
+            pointer-events: none;
+            opacity: 0;
+            animation: rise var(--d) ease-in forwards;
+        }
+
+        /* ===== TULISAN NEON BILA MALAM ===== */
+        #love {
+            transition: color 2s;
+        }
+
+        body.night #love {
+            color: #e0f7fa;
+            text-shadow: 0 0 8px #fff, 0 0 20px #00e5ff, 0 0 40px #00e5ff;
+            animation: beat 1.2s ease-in-out infinite, neon 2.5s ease-in-out infinite alternate;
+        }
+
+        /* ===== PELANGI ===== */
+        .rainbow {
+            position: fixed;
+            left: 15vw;
+            bottom: 60px;
+            width: 70vw;
+            height: 35vw;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 3s ease;
+            background: radial-gradient(circle 35vw at 50% 100%,
+                    transparent 0 56%,
+                    #ff5252 56% 59%,
+                    #ffb74d 59% 62%,
+                    #fff176 62% 65%,
+                    #81c784 65% 68%,
+                    #4fc3f7 68% 71%,
+                    #7986cb 71% 74%,
+                    transparent 74%);
+        }
+
+        body.rainbow-on .rainbow {
+            opacity: 0.8;
+        }
+
+        /* ===== HATI MELETUP ===== */
+        .spark {
+            position: fixed;
+            z-index: 7;
+            pointer-events: none;
+            margin: -12px 0 0 -12px;
+            animation: burst 0.9s ease-out forwards;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes grow {
+            from {
+                transform: scale(0);
+            }
+
+            to {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes poof {
+            to {
+                transform: scale(0) rotate(30deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes sway {
+            from {
+                transform: rotate(-6deg);
+            }
+
+            to {
+                transform: rotate(6deg);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse {
+            from {
+                transform: scale(1);
+            }
+
+            to {
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes drift {
+            to {
+                transform: translateX(120vw);
+            }
+        }
+
+        @keyframes twinkle {
+            from {
+                opacity: .3;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        @keyframes beat {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.08);
+            }
+        }
+
+        @keyframes rise {
+            0% {
+                opacity: 0;
+                transform: translate(0, 0) scale(0.5);
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(var(--x), -85vh) scale(1.3);
+            }
+        }
+
+        @keyframes neon {
+            from {
+                text-shadow: 0 0 8px #fff, 0 0 20px #00e5ff, 0 0 40px #00e5ff;
+            }
+
+            to {
+                text-shadow: 0 0 4px #fff, 0 0 12px #00e5ff, 0 0 70px #2979ff, 0 0 90px #2979ff;
+            }
+        }
+
+        @keyframes burst {
+            from {
+                opacity: 1;
+                transform: translate(0, 0) scale(0.4);
+            }
+
+            to {
+                opacity: 0;
+                transform: translate(var(--dx), var(--dy)) scale(1.2);
+            }
+        }
+
+        @keyframes fly {
+            0% {
+                transform: translate(0, 0) rotate(-10deg);
+            }
+
+            33% {
+                transform: translate(150px, -80px) rotate(10deg);
+            }
+
+            66% {
+                transform: translate(300px, 40px) rotate(-10deg);
+            }
+
+            100% {
+                transform: translate(450px, -60px) rotate(10deg);
+            }
+        }
+
+        @keyframes buzz {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            25% {
+                transform: translate(120px, 40px);
+            }
+
+            50% {
+                transform: translate(60px, -70px);
+            }
+
+            75% {
+                transform: translate(250px, 20px);
+            }
+
+            100% {
+                transform: translate(180px, -50px);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            50% {
+                transform: translate(40px, -30px);
+            }
+
+            100% {
+                transform: translate(-30px, 20px);
+            }
+        }
+
+        @keyframes shoot {
+            0% {
+                opacity: 0;
+                transform: translate(0, 0) rotate(-31deg);
+            }
+
+            3% {
+                opacity: 1;
+            }
+
+            9% {
+                opacity: 0;
+                transform: translate(-320px, 190px) rotate(-31deg);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(-320px, 190px) rotate(-31deg);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .cloud,
+            .fly,
+            .firefly,
+            .shoot {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="ui">
+        <button id="toggle">🌙 Malam</button>
+        <button id="rain-btn">🌧️ Hujan</button>
+        <button id="sound-btn">🔇 Bunyi</button>
+    </div>
+    <div id="count"></div>
+    <div id="love">I Loveee Youuu 💖<span>Pwincesskuu Cayangg😘🌹</span></div>
+
+    <div class="sun"></div>
+    <div class="moon"></div>
+    <div class="shoot"></div>
+    <div class="cloud one"></div>
+    <div class="cloud two"></div>
+    <div class="rainbow"></div>
+    <div class="hill h1"></div>
+    <div class="hill h2"></div>
+    <div class="fly b1">🦋</div>
+    <div class="fly b2">🦋</div>
+    <div class="fly bee1">🐝</div>
+    <div class="fly bee2">🐝</div>
+    <div class="ground"></div>
+    <div id="pet">🐝</div>
+
+    <script>
+        const MAX_FLOWERS = 12;
+        const $ = (id) => document.getElementById(id);
+        const rnd = (a, b) => a + Math.random() * (b - a);
+
+        // ===== JENIS BUNGA =====
+        const flowerColors = {
+            daisy: ["#ff80ab", "#ffb347", "#b388ff", "#4dd0e1", "#fff176"],
+            sunflower: ["#ffca28"],
+            rose: ["#e53935", "#ec407a", "#ff7043", "#ab47bc"],
+            tulip: ["#ff5252", "#ff80ab", "#ffb74d", "#ba68c8", "#fff176"],
+            lavender: ["#9575cd", "#7e57c2", "#b39ddb"],
+            hibiscus: ["#ff1744", "#ff6e40", "#ff4081", "#ffca28"],
+            lotus: ["#f8bbd0", "#f48fb1", "#ce93d8"]
+        };
+        const types = Object.keys(flowerColors);
+
+        function repeat(n, fn) { let o = ""; for (let i = 0; i < n; i++) o += fn(i); return o; }
+
+        const blooms = {
+            daisy: () => `<div class="spin go">${repeat(8, i => `<div class="petal" style="--r:${i * 45}deg"></div>`)}<div class="center"></div></div>`,
+            sunflower: () => `<div class="spin go">${repeat(14, i => `<div class="petal" style="--r:${i * 360 / 14}deg"></div>`)}<div class="center"></div></div>`,
+            rose: () => `<div class="r0"></div>${repeat(5, i => `<div class="rp" style="--r:${i * 72}deg"></div>`)}<div class="r1"></div><div class="r2"></div><div class="r3"></div>`,
+            tulip: () => `<div class="tp tl"></div><div class="tp tr"></div><div class="tp tc"></div>`,
+            lavender: () => repeat(9, i => `<div class="bud" style="top:${-46 + i * 11}px; left:${i % 2 ? 2 : -14}px"></div>`),
+            hibiscus: () => `${repeat(5, i => `<div class="hp" style="--r:${i * 72}deg"></div>`)}<div class="stamen"></div>`,
+            lotus: () => `${repeat(5, i => `<div class="lp back" style="--r:${-72 + i * 36}deg"></div>`)}${repeat(4, i => `<div class="lp front" style="--r:${-54 + i * 36}deg"></div>`)}<div class="lc"></div>`
+        };
+
+        function updateCount() {
+            $("count").textContent = "🌸 " + document.querySelectorAll(".flower:not(.bye)").length + " / " + MAX_FLOWERS;
+        }
+
+        // buang bunga dengan animasi "poof"
+        function removeFlower(f) {
+            f.classList.add("bye");
+            setTimeout(() => { f.remove(); updateCount(); }, 350);
+            updateCount();
+        }
+
+        function plant(x, delay = 0, type = null) {
+            const all = document.querySelectorAll(".flower:not(.bye)");
+            if (all.length >= MAX_FLOWERS) removeFlower(all[0]);
+
+            type = type || types[Math.floor(Math.random() * types.length)];
+            const palette = flowerColors[type];
+
+            const flower = document.createElement("div");
+            flower.className = "flower";
+            flower.style.left = x + "px";
+            flower.style.animationDelay = delay + "s";
+            flower.style.setProperty("--h", rnd(200, 320) + "px");
+            flower.style.setProperty("--c", palette[Math.floor(Math.random() * palette.length)]);
+            flower.innerHTML = `
+    <div class="plant" style="animation-delay:${-rnd(0, 3)}s; animation-duration:${rnd(2.5, 4)}s">
+      <div class="stem"></div>
+      <div class="leaf r" style="bottom:35%"></div>
+      <div class="leaf l" style="bottom:55%"></div>
+      <div class="bloom ${type}">${blooms[type]()}</div>
+    </div>`;
+            document.body.appendChild(flower);
+            updateCount();
+        }
+
+        for (let i = 0; i < 7; i++) {
+            plant((window.innerWidth * (i + 0.5)) / 7 - 50, i * 0.3, types[i % types.length]);
+        }
+
+        // klik bunga = cabut, klik tempat lain = tanam baru
+        document.addEventListener("click", (e) => {
+            const clicked = e.target.closest(".flower");
+            if (clicked) removeFlower(clicked);
+            else plant(e.clientX - 50);
+        });
+
+        // ===== RUMPUT, BINTANG, KUNANG-KUNANG, HUJAN =====
+        function make(cls, n, setup) {
+            for (let i = 0; i < n; i++) {
+                const d = document.createElement("div");
+                d.className = cls;
+                setup(d);
+                document.body.appendChild(d);
+            }
+        }
+        make("blade", 90, d => {
+            d.style.left = rnd(0, 100) + "vw";
+            d.style.setProperty("--g", rnd(12, 32) + "px");
+            d.style.animationDelay = -rnd(0, 2) + "s";
+        });
+        make("star", 40, d => {
+            d.style.left = rnd(0, 100) + "vw"; d.style.top = rnd(0, 50) + "vh"; d.style.animationDelay = rnd(0, 2) + "s";
+        });
+        make("firefly", 12, d => {
+            d.style.left = rnd(0, 100) + "vw"; d.style.top = rnd(55, 90) + "vh"; d.style.animationDelay = rnd(0, 4) + "s";
+        });
+        make("drop", 80, d => {
+            d.style.left = rnd(0, 100) + "vw"; d.style.animationDelay = rnd(0, 1) + "s"; d.style.animationDuration = rnd(0.6, 1) + "s";
+        });
+
+        // ===== LEBAH IKUT MOUSE =====
+        const pet = $("pet");
+        let mx = innerWidth / 2, my = 200, px = mx, py = my, t = 0;
+        addEventListener("pointermove", (e) => { mx = e.clientX + 20; my = e.clientY - 20; });
+        (function loop() {
+            t += 0.08;
+            px += (mx - px) * 0.05;
+            py += (my - py) * 0.05;
+            const dir = mx < px ? 1 : -1;
+            pet.style.transform = `translate(${px}px, ${py + Math.sin(t) * 6}px) scaleX(${dir})`;
+            requestAnimationFrame(loop);
+        })();
+
+        // ===== BUTANG =====
+        const btn = $("toggle"), rainBtn = $("rain-btn"), soundBtn = $("sound-btn");
+        function press(button, fn) {
+            button.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+        }
+        press(btn, () => {
+            document.body.classList.toggle("night");
+            btn.textContent = document.body.classList.contains("night") ? "☀️ Siang" : "🌙 Malam";
+        });
+        press(rainBtn, () => {
+            document.body.classList.toggle("rain");
+            rainBtn.textContent = document.body.classList.contains("rain") ? "☀️ Berhenti" : "🌧️ Hujan";
+        });
+
+        // ===== BUNYI (dihasilkan guna code) =====
+        let ctx, rainGain, soundOn = false;
+
+        function beep(freq, endFreq, start, dur, vol) {
+            const s = ctx.currentTime + start;
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.frequency.setValueAtTime(freq, s);
+            o.frequency.linearRampToValueAtTime(endFreq, s + dur);
+            g.gain.setValueAtTime(0, s);
+            g.gain.linearRampToValueAtTime(vol, s + dur / 2);
+            g.gain.linearRampToValueAtTime(0, s + dur);
+            o.connect(g).connect(ctx.destination);
+            o.start(s); o.stop(s + dur);
+        }
+
+        function setupRain() {
+            const size = ctx.sampleRate * 2;
+            const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
+            const src = ctx.createBufferSource();
+            src.buffer = buffer; src.loop = true;
+            const filter = ctx.createBiquadFilter();
+            filter.type = "lowpass"; filter.frequency.value = 1200;
+            rainGain = ctx.createGain(); rainGain.gain.value = 0;
+            src.connect(filter).connect(rainGain).connect(ctx.destination);
+            src.start();
+        }
+
+        setInterval(() => {
+            if (!soundOn) return;
+            const night = document.body.classList.contains("night");
+            const raining = document.body.classList.contains("rain");
+            rainGain.gain.setTargetAtTime(raining ? 0.25 : 0, ctx.currentTime, 0.5);
+            if (raining) return;
+            if (night) {
+                for (let i = 0; i < 3; i++) beep(4500, 4500, i * 0.12, 0.08, 0.04);   // cengkerik
+            } else if (Math.random() < 0.6) {
+                beep(2000, 3200, 0, 0.12, 0.08);                                        // burung
+                beep(2500, 3800, 0.18, 0.1, 0.08);
+            }
+        }, 1000);
+
+        press(soundBtn, () => {
+            if (!ctx) { ctx = new AudioContext(); setupRain(); }
+            soundOn = !soundOn;
+            if (!soundOn) rainGain.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+            soundBtn.textContent = soundOn ? "🔊 Bunyi" : "🔇 Bunyi";
+        });
+
+        // ===== PELANGI LEPAS HUJAN =====
+        let rainbowTimer;
+        rainBtn.addEventListener("click", () => {
+            const body = document.body;
+            clearTimeout(rainbowTimer);
+            const stopped = !body.classList.contains("rain");
+            const day = !body.classList.contains("night");
+
+            if (stopped && day) {
+                body.classList.add("rainbow-on");
+                rainbowTimer = setTimeout(() => body.classList.remove("rainbow-on"), 10000);
+            } else {
+                body.classList.remove("rainbow-on");
+            }
+        });
+
+        // ===== HATI MELETUP BILA KLIK =====
+        document.addEventListener("click", (e) => {
+            const count = 8;
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * Math.PI * 2 + rnd(-0.3, 0.3);
+                const dist = rnd(50, 110);
+                const s = document.createElement("div");
+                s.className = "spark";
+                s.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+                s.style.left = e.clientX + "px";
+                s.style.top = e.clientY + "px";
+                s.style.fontSize = rnd(16, 28) + "px";
+                s.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+                s.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+                s.addEventListener("animationend", () => s.remove());
+                document.body.appendChild(s);
+            }
+        });
+    </script>
+</body>
+
+</html>
